@@ -1,0 +1,186 @@
+from abc import ABC, abstractmethod
+
+class Books:
+    def __init__(self, name, author, status):
+        self._name=name
+        self._author=author
+        self._status=status
+
+    @property
+    def name(self):
+        return self._name
+    
+    @property
+    def author(self):
+        return self._author
+    
+    @property
+    def status(self):
+        return self._status
+    
+    @status.setter
+    def status(self, value):
+        """Валидация статуса при изменении"""
+        valid_statuses = ["В наличии", "Выдана"]
+        if value not in valid_statuses:
+            raise ValueError(f"Недопустимый статус '{value}'. Допустимые значения: {', '.join(valid_statuses)}")
+        self._status = value
+
+class Person(ABC):
+    def __init__(self, username):
+        if not username:
+            raise ValueError("Имя не может быть пустым!")
+        self._username = username
+    
+    @property
+    def username(self):
+        return self._username
+    
+    @abstractmethod
+    def view_books(self, books):
+        pass
+
+class Librarian(Person):
+    def __init__(self, username):
+        super().__init__(username)
+        self._books = []
+        self._users = []
+
+    @property
+    def username(self):
+        return self._username
+    
+    @property
+    def books(self):
+        return self._books.copy()
+    
+    @property
+    def users(self):
+        return self._users.copy()
+    
+    def view_books(self):
+        if not self._books:
+            return f"У библиотекаря {self._username} нет книг"
+        result = ""
+        for i, book in enumerate(self._books, 1):
+            result += f"{i}. {book.name} {book.author} — {book.status}\n"
+        return result
+    
+    def add_books(self, name, author, status="В наличии"):
+        new_book=Books(name, author, status)
+        self._books.append(new_book)
+        return f"Книга {name} успешно добавлена"
+    
+    def del_books(self, name, author):
+        for i, book in enumerate(self._books):
+            if book.name == name and book.author == author:
+                removed = self._books.pop(i)
+                return f"Книга {removed.name} {removed.author} успешно удалена!"
+        return f"Книга {name} автора {author} не найдена в библиотеке!"
+    
+    def add_user(self, username):
+        new_user = User(username)
+        self._users.append(new_user)
+        return new_user
+    
+    def view_users(self):
+        if not self._users:
+            return f"В системе нет зарегистрированных пользователей"
+        result = ""
+        for i, user in enumerate(self._users, 1):
+            result += f"{i}. {user._username}\n"
+        return result
+
+
+class User(Person):
+    def __init__(self, username):
+        super().__init__(username)
+        self._taken_books = []
+
+    @property
+    def username(self):
+        return self._username
+    
+    @property
+    def taken_books(self):
+        return self._taken_books.copy()
+
+    def view_books(self, books):
+        available = []
+        for book in books:
+            if book.status == "В наличии":
+                available.append(book)
+        if not available:
+            return f"У пользователя {self._username} нет доступных книг"
+        result = f"Доступные книги для {self._username}:\n"
+        for i, book in enumerate(available, 1):
+                result += f"{i}. {book.name} {book.author} — {book.status}\n"
+        return result
+    
+    def take_book(self, name, author, books):
+        for book in books:
+            if book.name == name and book.author == author:
+                if book.status == "В наличии":
+                    book.status = "Выдана"
+                    self._taken_books.append(book)
+                    return f"Книга {book.name} {book.author} успешно взята пользователем {self.username}!"
+                else:
+                    return f"Книга {book.name} {book.author} уже выдана!"
+        return f"Книга {name} автора {author} не найдена в библиотеке!"
+    
+    def return_book(self, name, author, books):
+        for book in books:
+            if book.name == name and book.author == author:
+                if book.status == "Выдана":
+                    book.status = "В наличии"
+                    if book in self._taken_books:
+                        self._taken_books.remove(book)
+                    return f"Книга {book.name} {book.author} успешно возвращена пользователем {self.username}!"
+                else:
+                    return f"Книгу {book.name} {book.author} нельзя вернуть, она в библиотеке!"
+        return f"Книга {name} автора {author} не найдена в библиотеке!"
+    
+    def view_taken_books(self):
+        if not self._taken_books:
+            return f"У пользователя {self._username} нет книг"
+        result = ""
+        for i, book in enumerate(self._taken_books, 1):
+            result += f"{i}. {book.name} {book.author} — {book.status}\n"
+        return result
+   
+
+print("Введите имя библиотекаря: ")
+librarian1 = Librarian(input())
+
+print("Введите имя пользователя")
+username = input()
+user1 = librarian1.add_user(username)
+
+print("Введите имя второго пользователя")
+username = input()
+user2 = librarian1.add_user(username)
+
+print(librarian1.add_books("Преступление и наказание", "Достоевский"))
+print(librarian1.add_books("Война и мир", "Толстой"))
+print(librarian1.add_books("Гранатовый браслет", "Куприн"))
+print(librarian1.add_books("Темные аллеи", "Бунин"))
+print(librarian1.add_books("Чайка", "Чехов"))
+print(librarian1.add_books("Гроза", "Островский"))
+
+print(librarian1.del_books("Гроза", "Островский"))
+print(librarian1.del_books("Гроза", "Островский"))
+
+print("==========Просмотр книг==========")
+print(librarian1.view_books()+ "\n")
+
+print("==========Просмотр пользователей==========")
+print(librarian1.view_users() + "\n")
+
+print(user1.take_book("Чайка", "Чехов", librarian1.books))
+print(user1.take_book("Темные аллеи", "Бунин", librarian1.books))
+
+print(user1.return_book("Темные аллеи", "Бунин", librarian1.books))
+
+print(user2.view_books(librarian1.books) + "\n")
+
+print(user1.view_taken_books() + "\n")
